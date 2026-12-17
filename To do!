@@ -1,0 +1,3 @@
+- [ ] blurry thumbnails... (use ([https://lh3.googleusercontent.com/d/$](https://lh3.googleusercontent.com/d/$){id}=w1600) BUT still fallback on thumbnaillink
+- [ ] when you switch photos from the arrow keys it will buffer first liek second pic
+- [ ] i wish if u click on the photo and get the tab version you get the full size just make the mac tab as small or big as the photo ( use width: fit-content; max-width: 92vw; max-height: 90vh; )
