@@ -1,5 +1,4 @@
-// Cloudflare Pages Function: GET /api/folder?id=FOLDER_ID
-// Needs the DRIVE_API_KEY environment variable (never hardcode it).
+// imgnapasout
 const API = 'https://www.googleapis.com/drive/v3/files';
 
 const json = (body, status = 200) =>
