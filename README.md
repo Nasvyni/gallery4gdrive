@@ -1,8 +1,7 @@
-# gallery4gdrive
 
 # gallery4gdrive
 
-Dammit! You're in an event committe and gdrive's UI looks like... Google? well, look no other than here! turn your google drive folder into aesthetic scrapbooks! `https://gallery4gdrive.pages.dev`
+Dammit! You're in an event committe's media team (which includes documentation) and gdrive's UI looks like... Google? well, look no other than here! turn your google drive folder into aesthetic scrapbooks! `https://gallery4gdrive.pages.dev`
 
 ---
 
