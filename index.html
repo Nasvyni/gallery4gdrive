@@ -101,13 +101,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .modes button{padding:8px 16px;border-radius:999px;font-weight:500;color:#555}.modes button[aria-pressed=true]{background:var(--sage);color:var(--ink)}
 #toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);background:var(--ink);color:#fff;padding:9px 18px;border-radius:999px;z-index:60;transition:transform .25s}#toast.on{transform:translate(-50%,0)}
 .modal{position:fixed;inset:0;z-index:50;background:#2d312e99;backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px}
-.mwin{width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;background:#f3f3f1;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px #0006}
-.mwin .tb{background:#e4e4e2;padding:10px 12px;font-size:12px}.mwin .tb i{cursor:pointer}
-.stage{background:#1f2420;display:grid;place-items:center;min-height:0;flex:1;height:min(62vh,640px)}
-.stage img{max-width:100%;max-height:100%;object-fit:contain}.stage iframe{width:100%;height:100%;border:0}
-.mock{width:min(420px,86%);aspect-ratio:3/4;background:#fff;border-radius:6px;padding:28px;color:#555;display:grid;align-content:center;gap:10px;text-align:center}
+.mwin{width:fit-content;min-width:min(360px,94vw);max-width:94vw;max-height:92vh;display:flex;flex-direction:column;background:#f3f3f1;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px #0006}
+.mwin .tb{background:#e4e4e2;padding:10px 12px;font-size:12px;width:0;min-width:100%}.mwin .tb span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mwin .tb i{cursor:pointer}
+.stage{background:#1f2420;display:flex;justify-content:center;align-items:center;min-height:0}.stage.wait{width:min(420px,80vw);height:min(280px,50vh);color:#cfd6cc;font:italic 20px var(--script)}
+.stage img{display:block;max-width:90vw;max-height:min(72vh,calc(92vh - 110px));width:auto;height:auto;object-fit:contain}.stage iframe{width:min(860px,90vw);height:min(72vh,640px);border:0}
+.mock{width:min(340px,70vw);aspect-ratio:3/4;background:#fff;border-radius:6px;padding:28px;color:#555;display:grid;align-content:center;gap:10px;text-align:center}
 .mock b{font:italic 26px var(--script);color:var(--ink)}
-.mf{display:flex;align-items:center;gap:10px;padding:12px 16px;flex-wrap:wrap}.mf p{flex:1;margin:0;font:italic 18px var(--script);min-width:160px}
+.mf{width:0;min-width:100%;display:flex;align-items:center;gap:10px;padding:12px 16px;flex-wrap:wrap}.mf p{flex:1;margin:0;font:italic 18px var(--script);min-width:120px}
 .mf button,.mf a{padding:8px 14px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px #0002;text-decoration:none;color:inherit;font-weight:500}.mf .pri{background:var(--sage);box-shadow:none}
 /* landing */
 .modes[hidden]{display:none}.modes .home{background:#fff;box-shadow:inset 0 0 0 1px #0002}
@@ -189,7 +189,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <div id="toast" role="status"></div>
 
 <script>
-/* ---------- JUST FAKEES-=-=-=-============================--=-=-==----------- */
+/* ---------- MOCK DATA: swap for the Drive API ---------- */
 let FOLDER = { id: 'demo', name: 'Summer Notes' };
 let USE_DRIVE_IFRAME = false; // demo/mock: false. Set to true when going live so the modal embeds https://drive.google.com/file/d/{id}/preview
 const ph = (s, w = 700, h = 900) => `https://picsum.photos/seed/${s}/${w}/${h}`;
@@ -232,7 +232,7 @@ function showErr(m) { landErr = m; busy(false); const el = $('#landErr'); if (el
 function busy(on) { const b = $('#goBtn'); if (b) { b.disabled = on; b.textContent = on ? 'Opening…' : 'Open Gallery'; } if (on) { landErr = ''; const el = $('#landErr'); if (el) el.textContent = ''; } }
 const folderId = t => { t = t.trim(); const m = t.match(/\/folders\/([\w-]{10,})/) || t.match(/[?&]id=([\w-]{10,})/); return m ? m[1] : /^[\w-]{10,}$/.test(t) ? t : null; };
 
-/* ---------- helpers -----=======================--------------============================================------------- */
+/* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const kind = f => f.mimeType.startsWith('audio') ? 'audio' : f.mimeType === 'application/pdf' ? 'pdf' : 'image';
@@ -240,9 +240,11 @@ const vis = () => FILES.filter(f => kind(f) !== 'audio');
 const shown = () => FILES.filter(f => includeAudio || kind(f) !== 'audio');
 const byId = id => FILES.find(f => f.id === id);
 const stem = f => f.name.replace(/\.[^.]+$/, '');
+const mid = f => f.thumbnailLink.replace(/=s\d+$/, '=s800');
+function fbk(el) { const f = el.dataset.f; if (f && el.src !== f) el.src = f; else el.remove(); }
 const big = f => f.thumbnailLink.replace(/=s\d+$/, '=s1600');
 const OPEN = f => `data-open="${f.id}" role="button" tabindex="0" aria-label="Preview ${esc(f.name)}"`;
-const img = (f, ratio) => `<div class="ph" ${ratio ? `style="aspect-ratio:${ratio}"` : ''}><img src="${esc(f.thumbnailLink)}" alt="${esc(stem(f))}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${kind(f) === 'pdf' ? '<span class="chip">PDF</span>' : ''}</div>`;
+const img = (f, ratio) => `<div class="ph" ${ratio ? `style="aspect-ratio:${ratio}"` : ''}><img src="${esc(mid(f))}" data-f="${esc(f.thumbnailLink)}" alt="${esc(stem(f))}" loading="lazy" referrerpolicy="no-referrer" onerror="fbk(this)">${kind(f) === 'pdf' ? '<span class="chip">PDF</span>' : ''}</div>`;
 const star = (style, s = 30) => `<svg class="i star" style="width:${s}px;height:${s}px;${style}"><use href="#star"/></svg>`;
 const clover = (style) => `<svg class="it clover" style="${style}" viewBox="0 0 48 48"><use href="#clover"/></svg>`;
 const rings = '<i class="ring"></i>'.repeat(15);
@@ -257,7 +259,7 @@ function scrapbook() {
  const au = includeAudio && FILES.find(f => kind(f) === 'audio');
  return `<div class="book">
  <section class="page-l" aria-label="Featured">
-  <div class="hero-img" ${OPEN(h)}><img src="${esc(big(h))}" alt="${esc(stem(h))}" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+  <div class="hero-img" ${OPEN(h)}><img src="${esc(IMG.get(h.id)?.src || big(h))}" data-hi="${h.id}" data-f="${esc(h.thumbnailLink)}" alt="${esc(stem(h))}" referrerpolicy="no-referrer" onerror="fbk(this)"></div>
   <div class="vf"><i></i><i></i><i></i><i></i></div>
   ${star('left:8%;top:6%', 34)}${star('left:64%;top:19%', 26)}${star('left:6%;top:63%', 22)}
   <span class="badge" style="left:54%;top:8%">${esc(FOLDER.name)}</span>
@@ -323,27 +325,69 @@ function render() {
   const land = view === 'landing';
   $('#app').innerHTML = land ? landing() : mode === 'scrap' ? scrapbook() : mode === 'grid' ? grid() : flip();
   $('.modes').hidden = land; syncPal();
+  document.querySelectorAll('img[data-hi]').forEach(el => loadImg(byId(el.dataset.hi)).then(i => { if (i && el.isConnected && el.src !== i.src) el.src = i.src; }));
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
 }
 
-/* ---------- modal ------=-==========================----===============----- */
-function modal(id) {
- modalId = id; const f = byId(id), m = $('#modal');
- if (!f) { m.innerHTML = ''; return; }
- const k = kind(f); let stage;
- if (USE_DRIVE_IFRAME) stage = `<iframe src="https://drive.google.com/file/d/${f.id}/preview" allow="autoplay" loading="lazy"></iframe>`;
- else if (k === 'image') stage = `<img src="${esc(big(f))}" alt="${esc(stem(f))}" referrerpolicy="no-referrer">`;
- else stage = `<div class="mock"><svg class="i" style="font-size:44px;margin:auto;color:var(--clover)"><use href="#${k === 'pdf' ? 'heart' : 'note'}"/></svg><b>${esc(stem(f))}</b><span>${k === 'pdf' ? 'PDF preview goes here' : 'Audio player goes here'}</span></div>`;
+/* ---------- modal ---------- */
+/* high-res loader: tries Drive thumbnail at 2400px, then resized thumbnailLink, then the original; caches decoded <img> elements */
+const IMG = new Map(), PEND = new Map();
+let mtok = 0;
+const chain = f => {
+ const t = f.thumbnailLink || '', real = !f.id.startsWith('1mock');
+ const c = real ? [`https://drive.google.com/thumbnail?id=${f.id}&sz=w2400`, t.replace(/=s\d+$/, '=s2400'), t]
+  : [t.replace(/\/(\d+)\/(\d+)$/, (_, w, h) => `/${w * 2}/${h * 2}`), t];
+ return [...new Set(c.filter(Boolean))];
+};
+function loadImg(f) {
+ if (!f) return Promise.resolve(null);
+ if (IMG.has(f.id)) return Promise.resolve(IMG.get(f.id));
+ if (PEND.has(f.id)) return PEND.get(f.id);
+ const p = (async () => {
+  for (const url of chain(f)) {
+   const el = new Image(); el.referrerPolicy = 'no-referrer'; el.src = url;
+   try { await el.decode(); IMG.set(f.id, el); return el; } catch {}
+  }
+  return null;
+ })().finally(() => PEND.delete(f.id));
+ PEND.set(f.id, p); return p;
+}
+function preloadNear(id) {
+ const L = shown(), i = L.findIndex(f => f.id === id); if (i < 0) return;
+ [i - 1, i + 1].forEach(j => { const f = L[(j + L.length) % L.length]; if (f.id !== id && kind(f) === 'image') loadImg(f); });
+}
+/* open or navigate: an uncached photo is awaited first, so the previous one stays on screen (no collapse/flash) */
+async function show(id) {
+ const f = byId(id), tok = ++mtok;
+ if (!f) return modal(null);
+ if (kind(f) === 'image' && !IMG.has(id)) {
+  if (!$('#modal').firstChild) modal(id, true);
+  await loadImg(f);
+  if (tok !== mtok) return;
+ }
+ modal(id); preloadNear(id);
+}
+function modal(id, wait) {
+ const f = byId(id), m = $('#modal');
+ if (!f) { mtok++; modalId = null; m.innerHTML = ''; return; }
+ modalId = id; const k = kind(f); let stage = '';
+ if (k !== 'image') stage = USE_DRIVE_IFRAME ? `<iframe src="https://drive.google.com/file/d/${f.id}/preview" allow="autoplay" loading="lazy"></iframe>`
+  : `<div class="mock"><svg class="i" style="font-size:44px;margin:auto;color:var(--clover)"><use href="#${k === 'pdf' ? 'heart' : 'note'}"/></svg><b>${esc(stem(f))}</b><span>${k === 'pdf' ? 'PDF preview goes here' : 'Audio player goes here'}</span></div>`;
+ else if (wait) stage = 'Loading…';
  m.innerHTML = `<div class="modal" data-act="close"><div class="mwin" role="dialog" aria-modal="true" aria-label="${esc(f.name)}" onclick="event.stopPropagation()">
   <div class="tb"><i data-act="close" title="Close"></i><i></i><i></i><span>${esc(f.name)}</span></div>
-  <div class="stage">${stage}</div>
+  <div class="stage${wait ? ' wait' : ''}">${stage}</div>
   <div class="mf"><p>${esc(f.note)}</p><button data-act="mprev" aria-label="Previous file">‹</button><button data-act="mnext" aria-label="Next file">›</button>
-  ${kind(f) !== 'audio' ? '<button class="pri" data-act="cover">Set as cover</button>' : ''}<a href="${esc(f.webViewLink)}" target="_blank" rel="noopener">Open in Drive</a></div></div></div>`;
+  ${k !== 'audio' ? '<button class="pri" data-act="cover">Set as cover</button>' : ''}<a href="${esc(f.webViewLink)}" target="_blank" rel="noopener">Open in Drive</a></div></div></div>`;
+ if (k === 'image' && !wait) {
+  const el = IMG.get(id) || Object.assign(new Image(), { src: f.thumbnailLink, referrerPolicy: 'no-referrer' });
+  el.alt = stem(f); m.querySelector('.stage').append(el);
+ }
  m.querySelector('.mf button,.mf a')?.focus();
 }
-const step = d => { const L = shown(), i = L.findIndex(f => f.id === modalId); modal(L[(i + d + L.length) % L.length].id); };
+const step = d => { const L = shown(), i = L.findIndex(f => f.id === modalId); show(L[(i + d + L.length) % L.length].id); };
 
-/* ---------- actions ---------------------===========--------------------------------- */
+/* ---------- actions ---------- */
 const copy = (t, msg) => (navigator.clipboard?.writeText(t) ?? Promise.reject()).then(() => toast(msg), () => toast('Copy was blocked by the browser'));
 function saveNote() {
  const el = $('#noteEl'); if (!el) return; el.contentEditable = false;
@@ -371,7 +415,7 @@ document.addEventListener('click', e => {
  if (!t.closest('.palwrap')) $('#palPop').classList.remove('on');
  if (pl) setTheme(pl.dataset.pal);
  else if (a) act(a.dataset.act);
- else if (o) modal(o.dataset.open);
+ else if (o) show(o.dataset.open);
  else if (m) { mode = m.dataset.mode; render(); }
  else if (n) { cur = (cur + +n.dataset.nav + vis().length) % vis().length; render(); }
  else if (fl) { fi = (fi + +fl.dataset.flip + vis().length) % vis().length; render(); }
@@ -382,7 +426,7 @@ document.addEventListener('keydown', e => {
  else if (modalId && e.key === 'ArrowRight') step(1);
  else if (modalId && e.key === 'ArrowLeft') step(-1);
  else if (e.target.id === 'noteEl' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
- else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-open]')) { e.preventDefault(); modal(e.target.dataset.open); }
+ else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-open]')) { e.preventDefault(); show(e.target.dataset.open); }
 });
 document.addEventListener('submit', e => {
  if (e.target.id !== 'landForm') return; e.preventDefault();
